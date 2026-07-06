@@ -15,7 +15,7 @@ lark-cli auth status
 ## 2. Install the skill
 As a personal skill:
 ```bash
-git clone https://github.com/<you>/lark-base-architect.git \
+git clone https://github.com/nixthinh-bit/lark-base-architect.git \
   ~/.claude/skills/lark-base-architect
 ```
 Or copy the folder into `~/.claude/skills/` (personal) or a plugin's `skills/` directory.

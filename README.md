@@ -39,12 +39,22 @@ requirement.md ─▶ extract entities/keys/relationships ─▶ PLAN + ERD ─�
   skill.
 
 ## Install
-See [INSTALL.md](INSTALL.md). Short version:
+
+**Easiest — just send this message to Claude Code** (it runs the clone for you):
+```
+Install the lark-base-architect skill for me:
+git clone https://github.com/nixthinh-bit/lark-base-architect.git ~/.claude/skills/lark-base-architect
+Then confirm ~/.claude/skills/lark-base-architect/SKILL.md exists and remind me to restart the
+session so the skill loads. It's triggered with /lark-base-architect.
+```
+
+Or run it yourself in a terminal:
 ```bash
-git clone https://github.com/<you>/lark-base-architect.git \
+git clone https://github.com/nixthinh-bit/lark-base-architect.git \
   ~/.claude/skills/lark-base-architect
 ```
-Then in Claude Code: `/lark-base-architect`.
+Restart the Claude Code session, then trigger it with `/lark-base-architect`. Full details in
+[INSTALL.md](INSTALL.md).
 
 ## Layout
 ```
@@ -84,9 +94,23 @@ tự bật.
 KẾ HOẠCH + ERD → ✅ bạn duyệt → build Base+Views+Dashboard (dọn luôn bảng mặc định) → Lark Doc: ERD +
 hướng dẫn + gợi ý automation (skill nhắc bạn tự bật ở **Base → Automation**).
 
+**Cài đặt — dễ nhất là nhắn thẳng cho Claude Code** (nó tự chạy lệnh clone):
+```
+Cài skill lark-base-architect vào Claude Code giúp:
+git clone https://github.com/nixthinh-bit/lark-base-architect.git ~/.claude/skills/lark-base-architect
+Sau đó kiểm tra ~/.claude/skills/lark-base-architect/SKILL.md đã có chưa, rồi nhắc tôi khởi động lại
+phiên để nạp skill. Skill kích hoạt bằng /lark-base-architect.
+```
+Hoặc tự chạy trong terminal:
+```bash
+git clone https://github.com/nixthinh-bit/lark-base-architect.git \
+  ~/.claude/skills/lark-base-architect
+```
+Khởi động lại phiên Claude Code rồi gõ `/lark-base-architect`.
+
 **Yêu cầu:** [Claude Code](https://claude.com/claude-code) + `lark-cli` đã cài & đăng nhập (định danh
-user). Lần đầu? Dùng skill **lark-cli-setup**. Cài đặt: xem [INSTALL.md](INSTALL.md). Dùng:
-`/lark-base-architect` rồi trả lời bằng tiếng Việt — skill sẽ đáp lại bằng tiếng Việt.
+user). Lần đầu? Dùng skill **lark-cli-setup**. Chi tiết: [INSTALL.md](INSTALL.md). Khi dùng, cứ nhắn
+bằng tiếng Việt — skill sẽ đáp lại bằng tiếng Việt.
 
 **Lưu ý:** chỉ đọc/ghi Lark qua `lark-cli`; thao tác phá huỷ luôn hỏi trước; ẩn danh — không lộ tên
 công ty/tenant/đội thật hay token.
