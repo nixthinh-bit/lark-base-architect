@@ -1,12 +1,16 @@
 # lark-base-architect
 
+*English below · **[Tiếng Việt ở cuối trang](#tiếng-việt)** · the skill replies in whatever language
+you write in.*
+
 A Claude Code skill that turns a **plain-language business requirement** into a **live Lark
 (Feishu) Base** — with the tables, fields, and (the hard part) the **relationships** designed
 correctly, reviewed by you before anything is built.
 
-You write what your department does. The skill does the data modelling, shows you an **ERD to
-confirm**, builds the Base + views + dashboard through `lark-cli`, and hands back **one Lark Doc**
-containing the ERD and a usage guide.
+You write what your department does (or just a sentence — it will interview you). The skill does the
+data modelling, shows you a **framework sketch and an ERD to confirm**, builds the Base + views +
+dashboard through `lark-cli`, and hands back **one Lark Doc** with the ERD, a usage guide, and
+**suggested automations** for you to switch on.
 
 ## Why
 Most requirement-gathering captures *pain points* but never the *data model* — especially how
@@ -20,13 +24,14 @@ requirement.md ─▶ extract entities/keys/relationships ─▶ PLAN + ERD ─�
       └─▶ refine/optimize ─▶ build Base+Views+Dashboard (lark-cli) ─▶ Lark Doc: ERD + usage guide
 ```
 
-1. **You fill** `references/requirement-template.md` — no Base knowledge needed. Parts B & C
-   (the "things" you manage and how they connect) drive the relationships.
+1. **You describe** your work — fill `references/requirement-template.md`, or just type a few
+   sentences and the skill **interviews** you, then shows a **framework sketch** to confirm.
 2. **The skill designs** the schema and presents a plan + Mermaid ERD. **It stops for your approval.**
 3. **You correct** anything; it optimizes and re-confirms.
 4. **It builds** the Base via `lark-cli` in the correct order (tables → links → lookups/formulas →
-   views → dashboard).
-5. **It publishes** one Lark Doc with the ERD and a how-to-use guide.
+   views → dashboard), and cleans up the default table.
+5. **It publishes** one Lark Doc with the ERD, a how-to-use guide, and **automation suggestions** —
+   then reminds you to switch those on in Base → Automation.
 
 ## Requirements
 - [Claude Code](https://claude.com/claude-code)
@@ -44,11 +49,13 @@ Then in Claude Code: `/lark-base-architect`.
 ## Layout
 ```
 lark-base-architect/
-├── SKILL.md                         # the 6-step flow Claude follows
+├── SKILL.md                         # the 6-step flow Claude follows (English, loaded at runtime)
+├── SKILL.vi.md                      # Vietnamese mirror for repo readers
 ├── references/
-│   ├── requirement-template.md      # the .md you fill
-│   ├── schema-conventions.md        # field types, link/lookup/formula, build order, ERD pattern
-│   └── build-recipes.md             # verified lark-cli command patterns
+│   ├── requirement-template.md      # the .md you fill (EN)
+│   ├── requirement-template.vi.md   # the .md you fill (VI)
+│   ├── schema-conventions.md        # field types, link/lookup/formula, traps, build order, ERD
+│   └── build-recipes.md             # verified lark-cli command patterns + automation catalogue
 ├── scripts/
 │   └── preflight.sh                 # auth/environment check
 └── assets/
@@ -59,6 +66,30 @@ lark-base-architect/
 - Reads/writes Lark **only** through `lark-cli` (never WebFetch — Lark URLs need auth).
 - Destructive operations always ask first; the skill prefers additive changes.
 - Anonymized by design: no real company/tenant/team names or tokens are published.
+
+---
+
+## Tiếng Việt
+
+Một skill cho Claude Code, biến **yêu cầu nghiệp vụ bằng lời thường** thành một **Lark (Feishu) Base
+chạy được** — với bảng, trường, và (phần khó nhất) **các quan hệ** được thiết kế đúng, bạn duyệt
+trước khi bất cứ thứ gì được build.
+
+Bạn mô tả công việc của mình (hoặc chỉ một câu — skill sẽ **hỏi han khai thác**). Skill lo mô hình
+hoá dữ liệu, trình **bản phác thảo khung và ERD để duyệt**, build Base + views + dashboard qua
+`lark-cli`, rồi trả về **một Lark Doc** gồm ERD, hướng dẫn sử dụng, và **gợi ý tự động hoá** để bạn
+tự bật.
+
+**Luồng:** mô tả (hoặc điền `references/requirement-template.vi.md`) → skill phỏng vấn + chốt khung →
+KẾ HOẠCH + ERD → ✅ bạn duyệt → build Base+Views+Dashboard (dọn luôn bảng mặc định) → Lark Doc: ERD +
+hướng dẫn + gợi ý automation (skill nhắc bạn tự bật ở **Base → Automation**).
+
+**Yêu cầu:** [Claude Code](https://claude.com/claude-code) + `lark-cli` đã cài & đăng nhập (định danh
+user). Lần đầu? Dùng skill **lark-cli-setup**. Cài đặt: xem [INSTALL.md](INSTALL.md). Dùng:
+`/lark-base-architect` rồi trả lời bằng tiếng Việt — skill sẽ đáp lại bằng tiếng Việt.
+
+**Lưu ý:** chỉ đọc/ghi Lark qua `lark-cli`; thao tác phá huỷ luôn hỏi trước; ẩn danh — không lộ tên
+công ty/tenant/đội thật hay token.
 
 ## License
 MIT — see [LICENSE](LICENSE).

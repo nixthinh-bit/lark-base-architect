@@ -16,11 +16,15 @@ If not logged in → tell the user to run the **lark-cli-setup** skill, then sto
 
 ## 1. Create the Base
 ```bash
-lark-cli base +base-create --name "<Base name>" --time-zone Asia/Ho_Chi_Minh \
+lark-cli base +base-create --name "<Base name>" \
   [--folder-token <folder_token>] --jq '.data'
 ```
-- Save `.data.app_token` (or the returned base token field) as `BASE`.
+- Save `.data.base_token` (a.k.a. `app_token`) as `BASE`; report `.data.url` at the end.
 - If no `--folder-token`, it lands at drive root; move later if needed.
+- **Do NOT pass `--time-zone`.** Even valid IANA names (`Asia/Ho_Chi_Minh`) return
+  `param timeZone is not a valid IANA timezone` (error 800004006). Omit the flag.
+- A new Base ships with a **default empty table named `数据表`** ("Data Table", Chinese). Capture its
+  id from `+table-list` and delete it in §4.5 once your real tables exist.
 
 ## 2. Create every table WITH plain fields only (no link/lookup/formula yet)
 `--fields` is a JSON array; the **first item replaces the default field**, so make it the identity
@@ -40,6 +44,10 @@ lark-cli base +table-create --base-token "$BASE" --name "Orders" \
 - Repeat for every table BEFORE adding any links.
 
 ## 3. Add link fields (targets now have ids)
+> ⚠️ **Never name a link field the same as any table.** In formulas, `[Name]` resolves to a *table*
+> if a table has that name — so `[Customer].[Field]` (when a `Customer` table exists) returns the
+> whole table (a global list) instead of the linked record, silently returning identical values on
+> every row. Give link fields distinct names (suffix/shorten). See `schema-conventions.md` §4b.
 ```bash
 lark-cli base +field-create --base-token "$BASE" --table-id "$ORDERS_TID" \
   --json '{"type":"link","name":"Customer","link_table":"'"$CUSTOMERS_TID"'","bidirectional":true,"bidirectional_link_field_name":"Orders"}'
@@ -57,6 +65,20 @@ lark-cli base +field-create --base-token "$BASE" --table-id "$ORDERLINE_TID" \
 # lookup — pull a value across a link (read the lookup guide for from/select/where/aggregate)
 lark-cli base +field-create --base-token "$BASE" --table-id "$ORDERS_TID" \
   --json '{"type":"lookup","name":"Customer Tier","from":"Customer","select":"Tier"}'
+```
+- ⚠️ A **formula that aggregates across a link** (e.g. `MAX([Activities].[Date])`, or anything using
+  `TODAY()` over linked rows) is **not filterable or sortable** in views. If a view must filter/sort
+  by "last activity", add a **`lookup`** of the raw value (`aggregate:"max"`) — a lookup date IS
+  sortable and supports `empty`/`non_empty` (but empty sorts LAST, and `< ExactDate(...)` on a lookup
+  does not match — dynamic "older than N days" must be set in the Base UI). A same-row formula
+  (`DAYS([Due], TODAY())`) filters/sorts fine.
+
+## 4.5 Delete the default `数据表` table
+Once your real tables exist and are verified, remove the auto-created Chinese-named empty table so it
+doesn't linger in the Base:
+```bash
+lark-cli base +table-list --base-token "$BASE" --format json --jq '.data.tables[]'   # find 数据表 id
+lark-cli base +table-delete --base-token "$BASE" --table-id "<数据表 id>" --yes
 ```
 
 ## 5. Views
@@ -98,14 +120,19 @@ lark-cli base +field-list --base-token "$BASE" --table-id "$ORDERS_TID" --format
 Report the Base URL to the user.
 
 ## Doc — publish ERD + usage guide (Step 6)
-Create ONE Lark Doc as the deliverable, in the user's language.
+Create ONE Lark Doc as the deliverable, in the user's language. Build a markdown file first, then:
 ```bash
-# Content can be Markdown (@file) or XML; prefer building a markdown file then passing it.
-lark-cli docs +create --api-version v2 --doc-format markdown \
-  --content @"$SCRATCH/base-guide.md" [--parent-token <folder_or_wiki_token>] --jq '.data'
+# v1 (works today): --markdown @file  → renders a fenced ```mermaid block as a whiteboard board.
+lark-cli docs +create --title "<Base name> — Usage guide" --markdown @"$SCRATCH/base-guide.md" \
+  --jq '{doc_id:.data.doc_id,url:.data.doc_url}'
+# (v1 prints a deprecation note but works. The v2 path uses --content, not --markdown; check the
+#  installed lark-doc skill before switching. To place it in a folder/wiki: --folder-token / --wiki-node.)
 ```
 - Include: Overview · ERD · Table reference · How to use (which View/Form to enter data, how to read
-  the Dashboard, per-role notes) · Maintenance notes (identity keys, auto-computed fields).
+  the Dashboard, per-role notes) · **Suggested automations** (see §Automations) · Maintenance notes
+  (identity keys, auto-computed fields, any renamed link fields).
+- The tenant may return a `feishu.cn` `doc_url`; hand the user the URL on **their** tenant domain
+  (e.g. `https://<tenant>.larkoffice.com/docx/<doc_id>`).
 - **ERD rendering:** simplest is a fenced ```mermaid block in the markdown. For a live editable
   diagram, create/locate a whiteboard block and fill it from mermaid:
   ```bash
@@ -115,6 +142,24 @@ lark-cli docs +create --api-version v2 --doc-format markdown \
   (see the lark-whiteboard skill for obtaining a whiteboard token). If unavailable, keep the mermaid
   code block — it still documents the relationships clearly.
 - Return the Doc URL and Base URL to the user.
+
+## Automations — suggest, don't build
+The CLI can list/create workflows (`base +workflow-*`) but Base **Automation** is fragile to build
+blind and easy to get wrong, so this skill **recommends** automations in the usage Doc and lets the
+user switch them on in **Base → Automation** (a no-code UI). Do NOT auto-create them unless the user
+explicitly asks. In the Doc, for each suggestion give **Trigger → Condition → Action** in plain words.
+
+Derive suggestions from the schema + the user's Part-F wishes. A reusable catalogue:
+| Pattern | Trigger | Condition | Action |
+|---|---|---|---|
+| Overdue follow-up | Date field arrives / daily scheduled | `Next follow-up ≤ today` AND stage still open | Notify owner / group chat |
+| Contract expiry | Scheduled daily | `days to expiry ≤ 30` | Notify owner; set status "Expiring soon" |
+| Overdue receivable | Scheduled daily | status ≠ Paid AND `due date < today` | Notify finance/owner; set status "Overdue" |
+| Neglected customer | Scheduled weekly | `days since last activity > N` | Ping owner to reach out |
+| Stage → contract | Record updated | stage = "Won" | Create/flag a contract; notify admin |
+| New high-value lead | Record created | `value ≥ threshold` | Notify manager |
+- Keep it to 3–6 suggestions that match the built schema. Name the exact fields/views involved so the
+  user can wire it up in minutes.
 
 ## Failure handling
 - Writes are not transactional. If a step fails, report exactly which tables/fields/blocks were

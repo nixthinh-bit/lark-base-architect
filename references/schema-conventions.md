@@ -64,6 +64,21 @@ created. So:
 4. Then add `formula` fields that depend on the above.
 Record every `table_id` as you go; you will paste them into `link_table`.
 
+### 4b. Formula / link traps (learned the hard way — check these)
+- **Link-field name must NOT equal any table name.** In a formula, `[Name]` means the *table* `Name`
+  if such a table exists — so a link field named `Hoạt động` (with a table also named `Hoạt động`)
+  makes `[Hoạt động].[Ngày]` return the ENTIRE table's column (a global list), giving the same value
+  on every row. Symptom: a computed column shows one identical value everywhere. Fix: name link
+  fields distinctly (`DS Hoạt động`, `HĐ`, `KH ký HĐ`). Rename via `+field-update` full-PUT keeping
+  `link_table`+`bidirectional`+`bidirectional_link_field_name`, with `--yes`.
+- **Formulas that aggregate across a link are NOT view-filterable or -sortable.** e.g.
+  `IF(ISBLANK([Acts].[Date]),999,DAYS(TODAY(),MAX([Acts].[Date])))` displays fine but a view filter
+  `> 30` returns all rows and sort is ignored. A *same-row* formula (`DAYS([Due],TODAY())`) filters &
+  sorts fine. For a sortable "neglect" view, add a **`lookup`** (`aggregate:"max"`) of the raw date:
+  it sorts (empty last) and supports `empty`/`non_empty`. Dynamic "older than N days" isn't
+  expressible in a CLI datetime filter (only `==,>,<` + `Today/Yesterday/Tomorrow`); leave that to the
+  Base UI's relative-date filter, or ship a prioritized ascending-sort worklist instead.
+
 ## 5. Views (per role / per question)
 - One **grid** view per "who needs what slice": filter + group + sort + visible fields.
 - `kanban` for status pipelines (group by the status `select`).
