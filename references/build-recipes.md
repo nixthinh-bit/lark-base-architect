@@ -129,8 +129,11 @@ lark-cli docs +create --title "<Base name> — Usage guide" --markdown @"$SCRATC
 #  installed lark-doc skill before switching. To place it in a folder/wiki: --folder-token / --wiki-node.)
 ```
 - Include: Overview · ERD · Table reference · How to use (which View/Form to enter data, how to read
-  the Dashboard, per-role notes) · **Suggested automations** (see §Automations) · Maintenance notes
-  (identity keys, auto-computed fields, any renamed link fields).
+  the Dashboard, per-role notes) · **Automations — what's running & how it works** (for each workflow
+  built in Step 6: Trigger → Condition → Result, enabled state, fields touched, recipient; add a
+  Mermaid `flowchart` only when it branches/loops; list any UI to-do fallbacks separately) ·
+  Maintenance notes (identity keys, auto-computed fields, any renamed link fields, how to
+  edit/disable an automation).
 - The tenant may return a `feishu.cn` `doc_url`; hand the user the URL on **their** tenant domain
   (e.g. `https://<tenant>.larkoffice.com/docx/<doc_id>`).
 - **ERD rendering:** simplest is a fenced ```mermaid block in the markdown. For a live editable
@@ -143,23 +146,52 @@ lark-cli docs +create --title "<Base name> — Usage guide" --markdown @"$SCRATC
   code block — it still documents the relationships clearly.
 - Return the Doc URL and Base URL to the user.
 
-## Automations — suggest, don't build
-The CLI can list/create workflows (`base +workflow-*`) but Base **Automation** is fragile to build
-blind and easy to get wrong, so this skill **recommends** automations in the usage Doc and lets the
-user switch them on in **Base → Automation** (a no-code UI). Do NOT auto-create them unless the user
-explicitly asks. In the Doc, for each suggestion give **Trigger → Condition → Action** in plain words.
+## Automations — propose → approve → build (Step 6)
+The CLI can build Base Automations (`base +workflow-*`), so the skill **builds** the ones the user
+approves — it no longer hands off manual wiring. Flow: propose candidates as **Trigger → Condition →
+Action**, get an explicit yes (hard gate), then create + enable only the approved ones. Do NOT create
+any workflow before approval.
 
-Derive suggestions from the schema + the user's Part-F wishes. A reusable catalogue:
+**Idea catalogue** — derive 3–6 candidates from the built schema + the user's Part-F wishes:
 | Pattern | Trigger | Condition | Action |
 |---|---|---|---|
-| Overdue follow-up | Date field arrives / daily scheduled | `Next follow-up ≤ today` AND stage still open | Notify owner / group chat |
-| Contract expiry | Scheduled daily | `days to expiry ≤ 30` | Notify owner; set status "Expiring soon" |
-| Overdue receivable | Scheduled daily | status ≠ Paid AND `due date < today` | Notify finance/owner; set status "Overdue" |
-| Neglected customer | Scheduled weekly | `days since last activity > N` | Ping owner to reach out |
+| Overdue follow-up | Timer (daily) | `Next follow-up ≤ today` AND stage still open | Notify owner / group chat |
+| Contract expiry | Timer (daily) | `days to expiry ≤ 30` | Notify owner; set status "Expiring soon" |
+| Overdue receivable | Timer (daily) | status ≠ Paid AND `due date < today` | Notify finance/owner; set status "Overdue" |
+| Neglected customer | Timer (weekly) | `days since last activity > N` | Ping owner to reach out |
 | Stage → contract | Record updated | stage = "Won" | Create/flag a contract; notify admin |
 | New high-value lead | Record created | `value ≥ threshold` | Notify manager |
-- Keep it to 3–6 suggestions that match the built schema. Name the exact fields/views involved so the
-  user can wire it up in minutes.
+Name the exact fields/views involved and who is notified, so the user can approve/edit precisely.
+
+**Before building, read the workflow SSOT** shipped with the installed `lark-base` skill — it is the
+authority for `steps[].type/data/next/children`; **do not invent step shapes**:
+- `lark-base-workflow-guide.md` — entry guide, scenario→steps cheat-sheet, worked examples.
+- `lark-base-workflow-schema.md` — the steps JSON SSOT (triggers `AddRecordTrigger` /
+  `UpdateRecordTrigger` / `TimerTrigger` / `ButtonTrigger`; actions `LarkMessageAction` /
+  `FindRecordAction` / `AddRecordAction` / `UpdateRecordAction` / `HTTPClientAction`; control
+  `IfElseBranch` / `SwitchBranch` / `Loop`).
+
+**Recipes** (write the workflow body to a file, then create → enable):
+```bash
+lark-cli base +workflow-list   --base-token "$BASE" --format table              # see existing (wkf_ ids)
+lark-cli base +field-list      --base-token "$BASE" --table-id "$TID" --format table  # get field IDS for refs
+lark-cli base +workflow-create --base-token "$BASE" --json @"$SCRATCH/wf.json"  # created DISABLED → returns wkf id
+lark-cli base +workflow-enable --base-token "$BASE" --workflow-id "$WKF"        # turn it on
+lark-cli base +workflow-get    --base-token "$BASE" --workflow-id "$WKF" --jq '.data'  # verify steps
+lark-cli base +workflow-disable --base-token "$BASE" --workflow-id "$WKF"       # (later) turn off
+```
+Build notes:
+- **Unique `client_token`** per `+workflow-create` (e.g. a timestamp) — it dedupes retries.
+- **Refs use fieldId, not name:** `{"value_type":"ref","value":"$.<trigger_step_id>.fld…"}`. Get the
+  `fld…` ids from `+field-list`. `recordLink` is a built-in trigger output (link to the record).
+- **Receiver:** prefer a `ref` to a **user-type field** on the record (notifies the record's owner
+  with no id lookup). For a fixed person use `{"value_type":"user","value":{"id":"ou_…"}}`; for a
+  group use its `chat_id` — ask the user for it.
+- Workflows are **created disabled** → always `+workflow-enable` the ones the user wants live.
+- **Not transactional:** if a create fails, report which workflows were created (ids) and STOP;
+  keep the failed one as a described Trigger→Condition→Action for the user to build in the Base UI.
+- Use `--dry-run` on `+workflow-create` to print the request without executing (good for validating
+  the JSON shape from the SSOT before the real create).
 
 ## Failure handling
 - Writes are not transactional. If a step fails, report exactly which tables/fields/blocks were

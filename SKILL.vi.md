@@ -40,12 +40,13 @@ ngôn ngữ của họ.
 4. **Mỗi thực thể cần một khóa định danh ổn định** để chống trùng khi import lại.
 5. **Ưu tiên module Base native; đừng làm quá.** Base + View + Dashboard + Form + Automation phủ hầu
    hết nhu cầu. Dữ liệu trước, automation sau, AI cuối.
-6. **Người dùng nhận một Base chạy được thật** — nên có tài liệu hướng dẫn (kèm gợi ý automation),
-   không chỉ mấy cái bảng.
+6. **Người dùng nhận một Base đang chạy thật** — gồm cả các automation họ đã duyệt, được build và bật
+   sẵn. Tài liệu hướng dẫn mô tả từng automation (kích hoạt → điều kiện → kết quả) để họ hiểu cái gì
+   chạy và vì sao, không chỉ mấy cái bảng.
 
 ---
 
-## Quy trình (6 bước)
+## Quy trình (7 bước)
 
 ### Bước 0 — Tiền kiểm
 Chạy kiểm tra auth + môi trường. Nếu báo "chưa đăng nhập", bảo người dùng chạy skill **lark-cli-setup**
@@ -106,17 +107,47 @@ Theo `references/build-recipes.md` **đúng thứ tự** (không thì quan hệ 
 8. Tùy chọn: `+form-create`, `+role-create`.
 Kiểm chứng bằng `+table-list` / `+field-list`, báo URL Base.
 
-### Bước 6 — Xuất ERD + tài liệu hướng dẫn vào MỘT Lark Doc
+### Bước 6 — Đề xuất & build automation (chỉ sau khi duyệt) ⟵ cổng cứng
+CLI giờ build được Base Automation (`base +workflow-*`), nên skill **build** những cái người dùng
+duyệt — không còn để người dùng tự dựng tay. Cùng kỷ luật như cổng duyệt ở Bước 3: đề xuất trước,
+chỉ build sau khi có "đồng ý" rõ ràng.
+1. **Rút ra 3–6 automation ứng viên** từ cấu trúc đã build + mong muốn Phần F. Dùng bảng mẫu ở
+   `references/build-recipes.md` §Automations làm nguồn ý tưởng (theo dõi quá hạn, hợp đồng sắp hết
+   hạn, công nợ quá hạn, khách bị bỏ quên, giai đoạn→hợp đồng, lead giá trị cao…).
+2. **Trình bằng ngôn ngữ người dùng**, mỗi cái dạng **Kích hoạt → Điều kiện → Hành động**, nêu rõ
+   **bảng/trường thật** nó đụng tới và **ai được thông báo**. Với mỗi cái, nói rõ cần gì để build được:
+   - **người nhận** — ưu tiên `ref` tới một **trường kiểu user** trên record (vd "Người phụ trách"),
+     khỏi tra open_id; nếu gửi **group chat** thì cần `chat_id` (hỏi người dùng);
+   - **ngưỡng** (vd số tiền ≥ X, N ngày) và **giờ hẹn** (cho trigger hẹn giờ - Timer).
+3. **DỪNG chờ duyệt.** Người dùng chọn cái nào build, sửa câu chữ/điều kiện/người nhận, rồi chốt.
+   **Không tạo workflow nào trước khi có "đồng ý".**
+4. **Chỉ build cái đã duyệt.** Đọc SSOT workflow đi kèm skill `lark-base` đã cài trước —
+   `lark-base-workflow-guide.md` (hướng dẫn vào) và `lark-base-workflow-schema.md` (SSOT của steps
+   JSON); **không tự bịa** `steps[].type/data/next/children`. Lấy **id trường** bằng
+   `base +field-list` (ref dùng fieldId `$.trigger.fldXXX`, không phải tên trường). Rồi mỗi automation:
+   `base +workflow-create` với **`client_token` duy nhất** (workflow tạo ra ở trạng thái **tắt**), rồi
+   `base +workflow-enable` cho cái người dùng muốn chạy. Xem `references/build-recipes.md` §Automations
+   để lấy mẫu lệnh chính xác.
+5. **Kiểm chứng & báo cáo** bằng `base +workflow-list` / `base +workflow-get`: liệt kê tên từng
+   workflow và trạng thái bật/tắt.
+6. **Dự phòng (đừng giả vờ thành công).** Nếu `+workflow-create` lỗi (tenant/quyền), giữ automation đó
+   dưới dạng mô tả Kích hoạt→Điều kiện→Hành động để người dùng tự dựng ở **Base → Automation**, và nói
+   thẳng. Không âm thầm chạy lại lệnh ghi có thể đã áp một phần.
+
+### Bước 7 — Xuất ERD + tài liệu hướng dẫn vào MỘT Lark Doc
 Tạo một Lark Doc bằng `docs +create` (xem `references/build-recipes.md` §Doc), gồm (bằng ngôn ngữ
 người dùng): Tổng quan · ERD (whiteboard hoặc mermaid) · Tham chiếu bảng · Cách dùng (nhập ở
-View/Form nào, đọc Dashboard ra sao, ghi chú theo vai trò) · **Gợi ý tự động hoá (⚠️ do người dùng
-tự bật ở giao diện Base)** — CLI không build Automation ổn định, nên skill *gợi ý* và người dùng tự
-dựng ở **Base → Automation**; mỗi gợi ý ghi rõ **Kích hoạt → Điều kiện → Hành động** (xem §Automations)
-· Ghi chú bảo trì (khóa định danh, trường tự tính, các trường link đã đổi tên).
+View/Form nào, đọc Dashboard ra sao, ghi chú theo vai trò) · **Automation — cái gì đang chạy & chạy
+thế nào**: với mỗi workflow **đã build thật** ở Bước 6, mô tả bằng lời **Kích hoạt** (sự kiện gì gây
+ra), **Điều kiện** (khi nào nó hành động), **Kết quả** (làm gì / báo ai), trạng thái **bật/tắt**, và
+các trường nó đọc/ghi; vẽ một **`flowchart` Mermaid** *chỉ khi automation có rẽ nhánh hoặc lặp*
+(If/Else, Switch, Loop) — luồng thẳng trigger→action thì khỏi cần sơ đồ; nếu có automation bị để lại
+dạng dự phòng (Bước 6) thì liệt kê riêng và ghi "tự dựng ở Base → Automation" · Ghi chú bảo trì (khóa
+định danh, trường tự tính, các trường link đã đổi tên, và **cách sửa/tắt automation** — giao diện
+Base → Automation, hoặc `base +workflow-update` / `base +workflow-disable`).
 
-Rồi trả về **URL Doc** và **URL Base**, và **nhắc rõ người dùng** mở mục *Gợi ý tự động hoá* trong
-tài liệu và tự thiết lập, vì chúng không được tạo tự động — vd: *"👉 Mở mục **Gợi ý tự động hoá**
-trong tài liệu và bật các automation đó trong Base → Automation (skill không tự tạo được phần này)."*
+Rồi trả về **URL Doc** và **URL Base**, và **xác nhận automation nào đang chạy** (và nếu có dự phòng,
+cái nào để lại cho người dùng tự dựng ở Base → Automation) — theo ngôn ngữ người dùng.
 
 ---
 
@@ -125,6 +156,9 @@ trong tài liệu và bật các automation đó trong Base → Automation (skil
 - Thao tác phá huỷ (`+table-delete`, `+field-update` là PUT, xoá `+base`) cần người dùng đồng ý rõ
   mỗi lần; ưu tiên thay đổi cộng thêm. (Xoá bảng mặc định `数据表` sau khi kiểm chứng là ngoại lệ hợp
   lý — vẫn nói với người dùng.)
+- Automation cũng là thao tác ghi: `+workflow-create` / `+workflow-update` **chỉ chạy sau cổng duyệt
+  Bước 6**, và chỉ `+workflow-enable` khi người dùng đồng ý rõ. Không build hay bật automation nào
+  người dùng chưa chốt.
 - Nếu một bước build hỏng giữa chừng, báo chính xác thực thể/trường nào đã tạo và DỪNG — không âm
   thầm chạy lại lệnh ghi có thể đã áp một phần.
 - Giữ kế hoạch và Base đồng bộ: đổi cấu trúc lúc build thì cập nhật Doc.
@@ -134,6 +168,7 @@ trong tài liệu và bật các automation đó trong Base → Automation (skil
 - `references/schema-conventions.md` — heuristic kiểu trường, quy tắc link/lookup/formula (kèm bẫy
   trùng-tên-link & công thức-gộp-không-lọc-được), thứ tự build, khóa định danh, mẫu ERD Mermaid.
 - `references/build-recipes.md` — mẫu lệnh `lark-cli` đã kiểm chứng, kèm dọn bảng mặc định và
-  §Automations.
+  §Automations (đề xuất→duyệt→build qua `+workflow-*`). Steps JSON của workflow theo hai file SSOT đọc
+  lúc build từ skill `lark-base` đã cài: `lark-base-workflow-guide.md` và `lark-base-workflow-schema.md`.
 - `scripts/preflight.sh` — kiểm tra auth + môi trường.
 - `SKILL.md` — bản tiếng Anh Claude nạp lúc chạy.

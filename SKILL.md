@@ -1,6 +1,6 @@
 ---
 name: lark-base-architect
-description: Turn a business/department requirement into a production Lark (Feishu) Base. The user fills a requirement .md OR just describes their work in a sentence — the skill interviews them, confirms a framework sketch, then designs the Base structure (tables, fields, relationships) as a reviewable PLAN + ERD, gets explicit confirmation, optimizes, builds the Base + views + dashboard via lark-cli (cleaning up the default table), and publishes one Lark Doc with the ERD, a usage guide, and automation suggestions to switch on. Bilingual EN/VI; replies in the user's language. Trigger with /lark-base-architect.
+description: Turn a business/department requirement into a production Lark (Feishu) Base. The user fills a requirement .md OR just describes their work in a sentence — the skill interviews them, confirms a framework sketch, then designs the Base structure (tables, fields, relationships) as a reviewable PLAN + ERD, gets explicit confirmation, optimizes, builds the Base + views + dashboard via lark-cli (cleaning up the default table), proposes automations and — once the user approves — builds & enables them via lark-cli, then publishes one Lark Doc with the ERD, a usage guide, and how each automation works. Bilingual EN/VI; replies in the user's language. Trigger with /lark-base-architect.
 ---
 
 # Lark Base Architect — from requirement to a live Base
@@ -48,12 +48,13 @@ hand the user the requirement template, give the version matching their language
    re-import. Force this decision during planning.
 5. **Prefer native Base modules; don't over-engineer.** Base + View + Dashboard + Form + Automation
    cover most needs. Data first, automation next, AI last.
-6. **The user gets a Base they can actually run** — hence a usage guide (with automation
-   suggestions), not just tables.
+6. **The user gets a Base that's actually running** — including the automations they approved,
+   already built and switched on. The usage guide documents each one (trigger → condition → result)
+   so they understand what fires and why, not just tables.
 
 ---
 
-## Workflow (6 steps)
+## Workflow (7 steps)
 
 ### Step 0 — Preflight
 Run the auth + environment check. If it reports "not logged in", tell the user to run the
@@ -145,7 +146,36 @@ Follow `references/build-recipes.md` **in this exact order** (relationships brea
 8. Optional: `base +form-create` for data-entry tables; `base +role-create` for permissions.
 Verify with `base +table-list` / `base +field-list` and report the Base URL.
 
-### Step 6 — Publish ERD + usage guide into one Lark Doc
+### Step 6 — Propose & build automations (only after approval) ⟵ hard gate
+The CLI can now build Base Automations (`base +workflow-*`), so the skill builds the ones the user
+approves — it does **not** hand off manual wiring. Same discipline as the Step-3 plan gate: propose
+first, build only after an explicit yes.
+1. **Derive 3–6 candidate automations** from the built schema + the user's Part-F wishes. Use the
+   pattern catalogue in `references/build-recipes.md` §Automations as the idea source (overdue
+   follow-up, contract expiry, overdue receivable, neglected customer, stage→contract, high-value
+   lead…).
+2. **Present them in the user's language**, each as **Trigger → Condition → Action**, naming the
+   **real tables/fields** it touches and **who gets notified**. For each, state what it needs to be
+   buildable:
+   - a **receiver** — prefer a **`ref` to a user-type field** on the record (e.g. "Owner"), so no
+     open_id lookup is needed; a **group chat** needs a `chat_id` (ask the user for it);
+   - any **threshold** (e.g. amount ≥ X, N days) and any **schedule time** (for a Timer trigger).
+3. **STOP for approval.** The user picks which to build, edits wording/conditions/receivers, and
+   confirms. **Create no workflow before this yes.**
+4. **Build only the approved ones.** First read the workflow SSOT that ships with the installed
+   `lark-base` skill — `lark-base-workflow-guide.md` (entry guide) and `lark-base-workflow-schema.md`
+   (steps JSON SSOT); **never invent** `steps[].type/data/next/children`. Get field **ids** via
+   `base +field-list` (refs use fieldId `$.trigger.fldXXX`, not the field name). Then per automation:
+   `base +workflow-create` with a **unique `client_token`** (workflows are created **disabled**), then
+   `base +workflow-enable` the ones the user wants live. See `references/build-recipes.md`
+   §Automations for the exact recipes.
+5. **Verify & report** with `base +workflow-list` / `base +workflow-get`: list each workflow's title
+   and its enabled/disabled state.
+6. **Fallback (don't fake success).** If a `+workflow-create` fails (tenant/permission), keep that
+   automation as a described Trigger→Condition→Action entry the user can build in **Base → Automation**,
+   and say so plainly. Never silently retry a write that may have partially applied.
+
+### Step 7 — Publish ERD + usage guide into one Lark Doc
 Create a single Lark Doc (the deliverable) with `docs +create` (see `references/build-recipes.md`
 §Doc for the working flags), containing, in the user's language:
 - **Overview** — what the Base is for, who uses it.
@@ -153,20 +183,19 @@ Create a single Lark Doc (the deliverable) with `docs +create` (see `references/
   whiteboard block is not available); see `references/build-recipes.md` §Doc.
 - **Table reference** — each table, its purpose, key fields, identity key.
 - **How to use** — where to enter data (which View/Form), how to read the Dashboard, per-role notes.
-- **Suggested automations (⚠️ set up by the user in the Base UI)** — the CLI does **not** reliably
-  build Base Automations, so the skill *recommends* them and the user wires them up in
-  **Base → Automation**. Derive 3–6 concrete suggestions from the schema and the user's Part-F
-  wishes: e.g. *notify a group / owner when a deal's follow-up date is due or overdue*, *remind
-  before a contract expires*, *alert on an overdue receivable*, *ping the owner when a customer has
-  had no activity for N days*, *auto-set a status when a date passes*. For each: the **trigger**, the
-  **condition**, and the **action** in plain words. See `references/build-recipes.md` §Automations.
+- **Automations — what's running & how it works.** For each workflow **actually built** in Step 6,
+  describe in plain words: the **Trigger** (what event fires it), the **Condition** (when it acts),
+  the **Result** (what it does / who it notifies), its **enabled/disabled** state, and the fields it
+  reads/writes. Render a small **Mermaid `flowchart`** *only when the automation branches or loops*
+  (If/Else, Switch, Loop) — a linear trigger→action needs no diagram. If any automation was left as a
+  UI to-do (Step 6 fallback), list it separately and mark it "set up in Base → Automation".
 - **Maintenance notes** — the identity keys (to avoid duplicates), which fields are auto-computed
-  (don't edit), the renamed link fields (and why), and how to extend.
+  (don't edit), the renamed link fields (and why), how to extend, and **how to edit/disable an
+  automation** (Base → Automation UI, or `base +workflow-update` / `base +workflow-disable`).
 
-Then return the **Doc URL** and the **Base URL**, and **explicitly remind the user** to open the
-guide's *Suggested automations* section and set those up, since they aren't created automatically —
-e.g. *"👉 Mở mục **Gợi ý tự động hoá** trong tài liệu hướng dẫn và bật các automation đó trong
-Base → Automation (skill không tự tạo được phần này)."* (mirror the user's language).
+Then return the **Doc URL** and the **Base URL**, and **confirm which automations are live** (and, if
+the fallback applied, which were left for the user to build in Base → Automation) — mirror the user's
+language.
 
 ---
 
@@ -174,6 +203,9 @@ Base → Automation (skill không tự tạo được phần này)."* (mirror th
 - Anonymize: never surface real company/tenant/team names or tokens in anything you publish.
 - Destructive ops (`+table-delete`, `+field-update` which is a PUT, `+base` deletes) require an
   explicit user go-ahead each time; prefer additive changes.
+- Automations are writes too: `+workflow-create` / `+workflow-update` run **only behind the Step-6
+  approval gate**, and a workflow is enabled (`+workflow-enable`) only with the user's explicit
+  go-ahead. Never build or switch on an automation the user hasn't confirmed.
 - If a build step fails midway, report exactly which entities/fields succeeded and stop — do not
   silently retry a write that may have partially applied.
 - Keep the plan and the built Base in sync: if you change the schema during build, update the Doc.
@@ -186,6 +218,8 @@ Base → Automation (skill không tự tạo được phần này)."* (mirror th
   link-name-collision & non-filterable-aggregate-formula traps), build order, identity-key &
   anti-duplication rules, the Mermaid ERD pattern.
 - `references/build-recipes.md` — verified `lark-cli base` / `docs` command patterns for every step,
-  including default-table cleanup and the §Automations suggestion catalogue.
+  including default-table cleanup and the §Automations propose→approve→build recipes (`+workflow-*`).
+  The workflow steps JSON is governed by two SSOT files read at build time from the installed
+  `lark-base` skill: `lark-base-workflow-guide.md` and `lark-base-workflow-schema.md`.
 - `scripts/preflight.sh` — auth + environment check.
 - `SKILL.vi.md` — Vietnamese mirror of this file for repo readers (runtime loads `SKILL.md`).

@@ -9,8 +9,8 @@ correctly, reviewed by you before anything is built.
 
 You write what your department does (or just a sentence — it will interview you). The skill does the
 data modelling, shows you a **framework sketch and an ERD to confirm**, builds the Base + views +
-dashboard through `lark-cli`, and hands back **one Lark Doc** with the ERD, a usage guide, and
-**suggested automations** for you to switch on.
+dashboard through `lark-cli`, then **proposes automations and builds the ones you approve**, and
+hands back **one Lark Doc** with the ERD, a usage guide, and **how each automation works**.
 
 ## Why
 Most requirement-gathering captures *pain points* but never the *data model* — especially how
@@ -21,7 +21,8 @@ catch a wrong arrow in seconds instead of discovering it after the Base is built
 ## Flow
 ```
 requirement.md ─▶ extract entities/keys/relationships ─▶ PLAN + ERD ─▶ ✅ you confirm
-      └─▶ refine/optimize ─▶ build Base+Views+Dashboard (lark-cli) ─▶ Lark Doc: ERD + usage guide
+      └─▶ refine/optimize ─▶ build Base+Views+Dashboard (lark-cli)
+      └─▶ propose automations ─▶ ✅ you approve ─▶ build+enable them ─▶ Lark Doc: ERD + guide + how automations work
 ```
 
 1. **You describe** your work — fill `references/requirement-template.md`, or just type a few
@@ -30,8 +31,9 @@ requirement.md ─▶ extract entities/keys/relationships ─▶ PLAN + ERD ─�
 3. **You correct** anything; it optimizes and re-confirms.
 4. **It builds** the Base via `lark-cli` in the correct order (tables → links → lookups/formulas →
    views → dashboard), and cleans up the default table.
-5. **It publishes** one Lark Doc with the ERD, a how-to-use guide, and **automation suggestions** —
-   then reminds you to switch those on in Base → Automation.
+5. **It proposes automations** (Trigger → Condition → Action) and, **after you approve**, builds &
+   enables them via `lark-cli` — then publishes one Lark Doc with the ERD, a how-to-use guide, and
+   **how each automation works** (what fires, under what condition, with what result).
 
 ## Requirements
 - [Claude Code](https://claude.com/claude-code)
@@ -65,7 +67,7 @@ lark-base-architect/
 │   ├── requirement-template.md      # the .md you fill (EN)
 │   ├── requirement-template.vi.md   # the .md you fill (VI)
 │   ├── schema-conventions.md        # field types, link/lookup/formula, traps, build order, ERD
-│   └── build-recipes.md             # verified lark-cli command patterns + automation catalogue
+│   └── build-recipes.md             # verified lark-cli command patterns + automation build recipes
 ├── scripts/
 │   └── preflight.sh                 # auth/environment check
 └── assets/
@@ -87,12 +89,13 @@ trước khi bất cứ thứ gì được build.
 
 Bạn mô tả công việc của mình (hoặc chỉ một câu — skill sẽ **hỏi han khai thác**). Skill lo mô hình
 hoá dữ liệu, trình **bản phác thảo khung và ERD để duyệt**, build Base + views + dashboard qua
-`lark-cli`, rồi trả về **một Lark Doc** gồm ERD, hướng dẫn sử dụng, và **gợi ý tự động hoá** để bạn
-tự bật.
+`lark-cli`, rồi **đề xuất automation và build những cái bạn duyệt**, và trả về **một Lark Doc** gồm
+ERD, hướng dẫn sử dụng, và **cách từng automation chạy**.
 
 **Luồng:** mô tả (hoặc điền `references/requirement-template.vi.md`) → skill phỏng vấn + chốt khung →
-KẾ HOẠCH + ERD → ✅ bạn duyệt → build Base+Views+Dashboard (dọn luôn bảng mặc định) → Lark Doc: ERD +
-hướng dẫn + gợi ý automation (skill nhắc bạn tự bật ở **Base → Automation**).
+KẾ HOẠCH + ERD → ✅ bạn duyệt → build Base+Views+Dashboard (dọn luôn bảng mặc định) → **đề xuất
+automation → ✅ bạn duyệt → build + bật** → Lark Doc: ERD + hướng dẫn + mô tả cách từng automation
+chạy (kích hoạt nào, điều kiện gì, ra kết quả gì).
 
 **Cài đặt — dễ nhất là nhắn thẳng cho Claude Code** (nó tự chạy lệnh clone):
 ```
