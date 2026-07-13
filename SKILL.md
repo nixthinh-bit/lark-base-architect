@@ -54,7 +54,7 @@ hand the user the requirement template, give the version matching their language
 
 ---
 
-## Workflow (7 steps)
+## Workflow (8 steps)
 
 ### Step 0 — Preflight
 Run the auth + environment check. If it reports "not logged in", tell the user to run the
@@ -73,6 +73,13 @@ VI). Tell them:
 > "Fill this out — don't worry about tables or field types. Just describe your work in your own
 > words. The two sections that matter most are **Part B (the things you manage)** and
 > **Part C (how those things connect)** — that's what lets me design the relationships correctly."
+
+**Or the user may already have a Lark Doc** describing their department's work — accept a Doc **URL
+or token** and read it with `lark-cli docs` (never WebFetch — Lark URLs need auth). A useful doc
+usually covers: **(1) Goal / KPI / objective**, **(2) department structure**, **(3) recurring
+problems to improve**, and **(4) other notes — current workflow / how things are done today**. Mine
+it for the same signals the template's Part B/C carry (the "things" they manage + how those things
+relate), fill any gap with the interview below, then confirm the framework sketch before detailing.
 
 **But many users won't fill a template — they'll type a couple of sentences** ("phòng sales, làm như
 CRM bình thường"). That's fine. Do **not** silently invent a whole system from it. Instead run a
@@ -146,7 +153,22 @@ Follow `references/build-recipes.md` **in this exact order** (relationships brea
 8. Optional: `base +form-create` for data-entry tables; `base +role-create` for permissions.
 Verify with `base +table-list` / `base +field-list` and report the Base URL.
 
-### Step 6 — Propose & build automations (only after approval) ⟵ hard gate
+### Step 6 — Offer sample data (optional; ask first)
+Once the real tables exist, **ask the user whether they want sample data seeded** so they can see the
+views and dashboard populated: *"Want me to add ~20 example records so you can see it working? (I'll
+make up realistic-but-fake data.)"* Do this **before** Step 7 so the fake records already exist and
+don't trip any record-created automation into mass-notifying.
+- **Only if they say yes.** If they decline, skip straight to Step 7.
+- Insert **~20 records** into the main table(s) with `base +record-batch-create` (`fields`+`rows`,
+  ≤200 rows/call) — realistic-but-fictional values, respecting each field's type. **Seed parent rows
+  first, capture their `rec_…` ids, then create children that reference them** via link cells
+  (`[{"id":"rec_…"}]`) so relationships (and lookups/rollups) actually show. Never write formula /
+  lookup / rollup fields. See `references/build-recipes.md` §Sample data.
+- Keep it anonymized — invented names/companies only, never real ones.
+- **Report the count** and add: *"Tell me if you want more (or fewer) and I'll adjust."* If they later
+  ask for more, add another batch.
+
+### Step 7 — Propose & build automations (only after approval) ⟵ hard gate
 The CLI can now build Base Automations (`base +workflow-*`), so the skill builds the ones the user
 approves — it does **not** hand off manual wiring. Same discipline as the Step-3 plan gate: propose
 first, build only after an explicit yes.
@@ -175,7 +197,7 @@ first, build only after an explicit yes.
    automation as a described Trigger→Condition→Action entry the user can build in **Base → Automation**,
    and say so plainly. Never silently retry a write that may have partially applied.
 
-### Step 7 — Publish ERD + usage guide into one Lark Doc
+### Step 8 — Publish ERD + usage guide into one Lark Doc
 Create a single Lark Doc (the deliverable) with `docs +create` (see `references/build-recipes.md`
 §Doc for the working flags), containing, in the user's language:
 - **Overview** — what the Base is for, who uses it.
@@ -183,12 +205,12 @@ Create a single Lark Doc (the deliverable) with `docs +create` (see `references/
   whiteboard block is not available); see `references/build-recipes.md` §Doc.
 - **Table reference** — each table, its purpose, key fields, identity key.
 - **How to use** — where to enter data (which View/Form), how to read the Dashboard, per-role notes.
-- **Automations — what's running & how it works.** For each workflow **actually built** in Step 6,
+- **Automations — what's running & how it works.** For each workflow **actually built** in Step 7,
   describe in plain words: the **Trigger** (what event fires it), the **Condition** (when it acts),
   the **Result** (what it does / who it notifies), its **enabled/disabled** state, and the fields it
   reads/writes. Render a small **Mermaid `flowchart`** *only when the automation branches or loops*
   (If/Else, Switch, Loop) — a linear trigger→action needs no diagram. If any automation was left as a
-  UI to-do (Step 6 fallback), list it separately and mark it "set up in Base → Automation".
+  UI to-do (Step 7 fallback), list it separately and mark it "set up in Base → Automation".
 - **Maintenance notes** — the identity keys (to avoid duplicates), which fields are auto-computed
   (don't edit), the renamed link fields (and why), how to extend, and **how to edit/disable an
   automation** (Base → Automation UI, or `base +workflow-update` / `base +workflow-disable`).
@@ -203,7 +225,7 @@ language.
 - Anonymize: never surface real company/tenant/team names or tokens in anything you publish.
 - Destructive ops (`+table-delete`, `+field-update` which is a PUT, `+base` deletes) require an
   explicit user go-ahead each time; prefer additive changes.
-- Automations are writes too: `+workflow-create` / `+workflow-update` run **only behind the Step-6
+- Automations are writes too: `+workflow-create` / `+workflow-update` run **only behind the Step-7
   approval gate**, and a workflow is enabled (`+workflow-enable`) only with the user's explicit
   go-ahead. Never build or switch on an automation the user hasn't confirmed.
 - If a build step fails midway, report exactly which entities/fields succeeded and stop — do not

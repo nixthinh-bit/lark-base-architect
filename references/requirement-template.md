@@ -5,8 +5,10 @@
 > architect design the connections between your data correctly. Leave a line blank if it doesn't
 > apply; write "not sure" rather than guessing.
 >
-> **Don't want to fill a form?** Fine — just describe your work in a few sentences. The architect
-> will ask a few quick questions, then show you a **framework sketch** to confirm before building.
+> **Don't want to fill a form?** Fine — just describe your work in a few sentences, or hand over a
+> **Lark Doc** covering your goal/KPI, department structure, recurring problems, and current workflow.
+> Either way the architect asks a few quick questions, then shows a **framework sketch** to confirm
+> before building.
 
 ---
 
@@ -68,8 +70,10 @@ and (optional) chart type.
 
 ## Part F — Reminders & automations you'd like (optional)
 Things you'd like the Base to do **automatically**. Don't worry about how — just the wish. The
-architect can't build these via the CLI, but will list concrete setup suggestions in your usage
-guide for you to switch on in **Base → Automation**.
+architect turns each wish into a concrete automation (Trigger → Condition → Action), shows them to
+you, and — **after you approve** — builds and switches them on for you. Anything that can't be built
+automatically (e.g. a permission limit) is left as a step-by-step note in your usage guide to switch
+on in **Base → Automation**.
 - "Notify **<who / which group>** when **<something happens>**" (e.g. a deadline is overdue): …
 - "Remind **<who>** **<how long>** before **<a date>**" (e.g. 7 days before a contract expires): …
 - "Automatically **<change a status / flag a record>** when **<condition>**": …

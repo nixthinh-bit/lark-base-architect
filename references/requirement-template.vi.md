@@ -5,8 +5,9 @@
 > các mối liên kết dữ liệu. Dòng nào không áp dụng thì để trống; không chắc thì ghi "không rõ" thay
 > vì đoán.
 >
-> **Ngại điền form?** Không sao — cứ mô tả công việc trong vài câu. Kiến trúc sư sẽ **hỏi vài câu
-> nhanh**, rồi trình **bản phác thảo khung** để bạn duyệt trước khi build.
+> **Ngại điền form?** Không sao — cứ mô tả công việc trong vài câu, hoặc đưa một **Lark Doc** mô tả
+> mục tiêu/KPI, cấu trúc phòng ban, những vấn đề lặp lại, và quy trình làm việc hiện tại. Kiểu nào thì
+> kiến trúc sư cũng **hỏi vài câu nhanh**, rồi trình **bản phác thảo khung** để bạn duyệt trước khi build.
 
 ---
 
@@ -67,9 +68,10 @@ Liệt kê các con số lãnh đạo hoặc đội cần thấy nhanh. Mỗi co
 - **Nhịp báo cáo:** ngày / tuần / tháng / quý — …
 
 ## Phần F — Nhắc nhở & tự động hoá bạn muốn (tùy chọn)
-Những việc bạn muốn Base **tự làm**. Đừng lo cách làm — chỉ ghi mong muốn. Kiến trúc sư không build
-được phần này qua CLI, nhưng sẽ liệt kê gợi ý thiết lập cụ thể trong tài liệu hướng dẫn để bạn tự
-bật ở **Base → Automation**.
+Những việc bạn muốn Base **tự làm**. Đừng lo cách làm — chỉ ghi mong muốn. Kiến trúc sư biến mỗi mong
+muốn thành một automation cụ thể (Kích hoạt → Điều kiện → Hành động), trình cho bạn xem, và **sau khi
+bạn duyệt** thì tự build và bật lên cho bạn. Cái nào không build tự động được (VD do giới hạn quyền)
+sẽ được ghi thành hướng dẫn thiết lập từng bước trong tài liệu để bạn tự bật ở **Base → Automation**.
 - "Báo **<ai / group nào>** khi **<có việc gì xảy ra>**" (VD: một hạn chót quá hạn): …
 - "Nhắc **<ai>** **<trước bao lâu>** trước **<một mốc ngày>**" (VD: 7 ngày trước khi hợp đồng hết hạn): …
 - "Tự động **<đổi trạng thái / gắn cờ record>** khi **<điều kiện>**": …

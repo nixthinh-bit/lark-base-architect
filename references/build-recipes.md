@@ -119,7 +119,30 @@ lark-cli base +field-list --base-token "$BASE" --table-id "$ORDERS_TID" --format
 ```
 Report the Base URL to the user.
 
-## Doc — publish ERD + usage guide (Step 6)
+## Sample data — seed ~20 example records (Step 6, only if the user says yes)
+Populate the main tables so views/dashboards show something. Use `+record-batch-create`
+(`fields` = column order, `rows` = array of row arrays, **≤200 rows/call**). **Do this before
+building automations** so seeding doesn't fire a record-created trigger 20 times.
+```bash
+# 1) Parents first (e.g. Customers) — capture the returned rec_… ids
+lark-cli base +record-batch-create --base-token "$BASE" --table-id "$CUSTOMERS_TID" \
+  --json '{"fields":["Customer ID","Name","Tier"],
+           "rows":[["C001","Nordvik Retail","Gold"],["C002","Auroria Foods","Silver"]]}' \
+  --jq '.data.records[].record_id'   # → rec_aaa, rec_bbb …
+# 2) Children referencing parents — link cells take [{"id":"rec_…"}]
+lark-cli base +record-batch-create --base-token "$BASE" --table-id "$ORDERS_TID" \
+  --json '{"fields":["Order ID","Order Date","Amount","Status","Customer"],
+           "rows":[["O1001","2026-06-03 09:00:00",1250.00,"Done",[{"id":"rec_aaa"}]],
+                   ["O1002","2026-06-05 14:30:00",480.50,"Shipped",[{"id":"rec_bbb"}]]]}'
+```
+- **CellValue happy path:** text/phone/url → `"text"`; number/currency/percent/rating → `12.5`;
+  select → `"Done"`; multi-select → `["A","B"]`; datetime → `"2026-06-03 09:00:00"`; checkbox →
+  `true`/`false`; user → `[{"id":"ou_…"}]`; link → `[{"id":"rec_…"}]`; `null` = empty cell.
+- **Never write** formula / lookup / rollup fields (computed) or attachment fields as plain values.
+- Keep it **anonymized** — invented names/companies only. Aim for ~20 rows; report the count and
+  offer to add more or fewer.
+
+## Doc — publish ERD + usage guide (Step 8)
 Create ONE Lark Doc as the deliverable, in the user's language. Build a markdown file first, then:
 ```bash
 # v1 (works today): --markdown @file  → renders a fenced ```mermaid block as a whiteboard board.
@@ -130,7 +153,7 @@ lark-cli docs +create --title "<Base name> — Usage guide" --markdown @"$SCRATC
 ```
 - Include: Overview · ERD · Table reference · How to use (which View/Form to enter data, how to read
   the Dashboard, per-role notes) · **Automations — what's running & how it works** (for each workflow
-  built in Step 6: Trigger → Condition → Result, enabled state, fields touched, recipient; add a
+  built in Step 7: Trigger → Condition → Result, enabled state, fields touched, recipient; add a
   Mermaid `flowchart` only when it branches/loops; list any UI to-do fallbacks separately) ·
   Maintenance notes (identity keys, auto-computed fields, any renamed link fields, how to
   edit/disable an automation).
@@ -146,7 +169,7 @@ lark-cli docs +create --title "<Base name> — Usage guide" --markdown @"$SCRATC
   code block — it still documents the relationships clearly.
 - Return the Doc URL and Base URL to the user.
 
-## Automations — propose → approve → build (Step 6)
+## Automations — propose → approve → build (Step 7)
 The CLI can build Base Automations (`base +workflow-*`), so the skill **builds** the ones the user
 approves — it no longer hands off manual wiring. Flow: propose candidates as **Trigger → Condition →
 Action**, get an explicit yes (hard gate), then create + enable only the approved ones. Do NOT create

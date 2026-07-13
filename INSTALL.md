@@ -2,9 +2,14 @@
 
 ## 1. Prerequisites
 - **Claude Code** (CLI, desktop, or IDE).
-- **lark-cli**, installed and authenticated with a **user** identity. If you have never set this
-  up, run the **lark-cli-setup** skill first — it walks you through app init + OAuth login + token
-  auto-refresh.
+- **lark-cli**, installed and authenticated with a **user** identity.
+
+**Never set up lark-cli before?** Send this one message to Claude Code — it installs the CLI, wires up
+token auto-refresh, and walks you through the QR login:
+```
+Pull repo https://github.com/nixthinh-bit/lark-cli-onboarding giúp tôi, rồi kết nối lark-cli theo hướng dẫn trong đó.
+```
+(Or run the **lark-cli-setup** skill — it walks you through app init + OAuth login + token auto-refresh.)
 
 Verify auth:
 ```bash
@@ -27,10 +32,17 @@ In Claude Code:
 ```
 The skill will:
 1. Run a preflight check.
-2. Give you `references/requirement-template.md` to fill (in your language).
-3. Design the Base and show you a plan + ERD to **confirm**.
+2. Take your requirement — a filled `references/requirement-template.md`, a one-line description it
+   interviews you from, or a **Lark Doc** you point it at (goal/KPI, department structure, recurring
+   problems, current workflow).
+3. Design the Base and show you a plan + ERD to **confirm** (it won't build until you approve).
 4. Build the Base + views + dashboard via lark-cli after you approve.
-5. Publish a Lark Doc with the ERD and usage guide.
+5. Offer to seed **~20 sample records** so you can see it populated (only if you say yes).
+6. Propose reminders/automations and — **after you approve** — build & switch on the ones you picked.
+7. Publish a Lark Doc with the ERD, a usage guide, and how each automation works.
+
+Don't need everything? Say so at the start ("only the Base, no dashboard/automations/doc"), or trim
+it at either approval gate (step 3 or step 5).
 
 ## Troubleshooting
 - **"not logged in" / tokenStatus not valid** → run **lark-cli-setup** to (re)authenticate.

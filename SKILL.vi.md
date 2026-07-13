@@ -46,7 +46,7 @@ ngôn ngữ của họ.
 
 ---
 
-## Quy trình (7 bước)
+## Quy trình (8 bước)
 
 ### Bước 0 — Tiền kiểm
 Chạy kiểm tra auth + môi trường. Nếu báo "chưa đăng nhập", bảo người dùng chạy skill **lark-cli-setup**
@@ -60,6 +60,13 @@ nhưng hỏi trước.
 ### Bước 1 — Thu thập yêu cầu (mẫu trước; phỏng vấn khi mô tả sơ sài)
 Nếu người dùng CHƯA viết file yêu cầu, đưa bản mẫu **đúng ngôn ngữ của họ**
 (`references/requirement-template.md` cho EN, `references/requirement-template.vi.md` cho VI).
+
+**Hoặc người dùng có sẵn một Lark Doc** mô tả công việc phòng ban — nhận **URL hoặc token** Doc và đọc
+bằng `lark-cli docs` (không WebFetch — URL Lark cần auth). Một doc tốt thường có: **(1) Mục tiêu / KPI /
+Goal**, **(2) cấu trúc phòng ban**, **(3) những vấn đề lặp đi lặp lại cần cải thiện**, và **(4) nội
+dung khác — quy trình làm việc hiện tại**. Trích ra đúng tín hiệu như Phần B/C của mẫu (các "thứ" họ
+quản lý + chúng liên hệ ra sao), thiếu đâu bù bằng phỏng vấn bên dưới, rồi chốt bản phác thảo khung
+trước khi chi tiết hoá.
 
 **Nhưng nhiều người sẽ không điền mẫu — họ gõ vài câu.** Không sao. ĐỪNG lặng lẽ bịa ra cả hệ thống.
 Thay vào đó chạy **phỏng vấn ngắn + chốt khung** trước khi làm kế hoạch chi tiết:
@@ -107,7 +114,22 @@ Theo `references/build-recipes.md` **đúng thứ tự** (không thì quan hệ 
 8. Tùy chọn: `+form-create`, `+role-create`.
 Kiểm chứng bằng `+table-list` / `+field-list`, báo URL Base.
 
-### Bước 6 — Đề xuất & build automation (chỉ sau khi duyệt) ⟵ cổng cứng
+### Bước 6 — Đề nghị tạo dữ liệu mẫu (tùy chọn; hỏi trước)
+Khi các bảng thật đã tồn tại, **hỏi người dùng có muốn nạp dữ liệu mẫu** để họ thấy view và dashboard
+có số: *"Bạn có muốn tôi thêm ~20 record ví dụ để thấy nó chạy không? (Tôi sẽ bịa dữ liệu thật-nhưng-
+giả.)"* Làm **trước** Bước 7 để 20 record giả đã có sẵn, khỏi kích hoạt automation "record tạo mới"
+gửi thông báo hàng loạt.
+- **Chỉ khi họ đồng ý.** Nếu từ chối, bỏ qua và sang thẳng Bước 7.
+- Chèn **~20 record** vào (các) bảng chính bằng `base +record-batch-create` (`fields`+`rows`, ≤200
+  dòng/lần) — giá trị thật-nhưng-hư-cấu, tôn trọng kiểu từng trường. **Tạo dòng cha trước, lấy `rec_…`
+  id của chúng, rồi tạo dòng con tham chiếu tới** qua ô link (`[{"id":"rec_…"}]`) để quan hệ (và
+  lookup/rollup) hiện ra. Không ghi trường formula / lookup / rollup. Xem `references/build-recipes.md`
+  §Sample data.
+- Giữ ẩn danh — chỉ tên/công ty bịa, không dùng tên thật.
+- **Báo số lượng** và thêm: *"Cần thêm (hoặc bớt) thì báo, tôi chỉnh."* Nếu sau đó họ xin thêm, tạo
+  batch nữa.
+
+### Bước 7 — Đề xuất & build automation (chỉ sau khi duyệt) ⟵ cổng cứng
 CLI giờ build được Base Automation (`base +workflow-*`), nên skill **build** những cái người dùng
 duyệt — không còn để người dùng tự dựng tay. Cùng kỷ luật như cổng duyệt ở Bước 3: đề xuất trước,
 chỉ build sau khi có "đồng ý" rõ ràng.
@@ -134,15 +156,15 @@ chỉ build sau khi có "đồng ý" rõ ràng.
    dưới dạng mô tả Kích hoạt→Điều kiện→Hành động để người dùng tự dựng ở **Base → Automation**, và nói
    thẳng. Không âm thầm chạy lại lệnh ghi có thể đã áp một phần.
 
-### Bước 7 — Xuất ERD + tài liệu hướng dẫn vào MỘT Lark Doc
+### Bước 8 — Xuất ERD + tài liệu hướng dẫn vào MỘT Lark Doc
 Tạo một Lark Doc bằng `docs +create` (xem `references/build-recipes.md` §Doc), gồm (bằng ngôn ngữ
 người dùng): Tổng quan · ERD (whiteboard hoặc mermaid) · Tham chiếu bảng · Cách dùng (nhập ở
 View/Form nào, đọc Dashboard ra sao, ghi chú theo vai trò) · **Automation — cái gì đang chạy & chạy
-thế nào**: với mỗi workflow **đã build thật** ở Bước 6, mô tả bằng lời **Kích hoạt** (sự kiện gì gây
+thế nào**: với mỗi workflow **đã build thật** ở Bước 7, mô tả bằng lời **Kích hoạt** (sự kiện gì gây
 ra), **Điều kiện** (khi nào nó hành động), **Kết quả** (làm gì / báo ai), trạng thái **bật/tắt**, và
 các trường nó đọc/ghi; vẽ một **`flowchart` Mermaid** *chỉ khi automation có rẽ nhánh hoặc lặp*
 (If/Else, Switch, Loop) — luồng thẳng trigger→action thì khỏi cần sơ đồ; nếu có automation bị để lại
-dạng dự phòng (Bước 6) thì liệt kê riêng và ghi "tự dựng ở Base → Automation" · Ghi chú bảo trì (khóa
+dạng dự phòng (Bước 7) thì liệt kê riêng và ghi "tự dựng ở Base → Automation" · Ghi chú bảo trì (khóa
 định danh, trường tự tính, các trường link đã đổi tên, và **cách sửa/tắt automation** — giao diện
 Base → Automation, hoặc `base +workflow-update` / `base +workflow-disable`).
 
@@ -157,7 +179,7 @@ cái nào để lại cho người dùng tự dựng ở Base → Automation) �
   mỗi lần; ưu tiên thay đổi cộng thêm. (Xoá bảng mặc định `数据表` sau khi kiểm chứng là ngoại lệ hợp
   lý — vẫn nói với người dùng.)
 - Automation cũng là thao tác ghi: `+workflow-create` / `+workflow-update` **chỉ chạy sau cổng duyệt
-  Bước 6**, và chỉ `+workflow-enable` khi người dùng đồng ý rõ. Không build hay bật automation nào
+  Bước 7**, và chỉ `+workflow-enable` khi người dùng đồng ý rõ. Không build hay bật automation nào
   người dùng chưa chốt.
 - Nếu một bước build hỏng giữa chừng, báo chính xác thực thể/trường nào đã tạo và DỪNG — không âm
   thầm chạy lại lệnh ghi có thể đã áp một phần.
