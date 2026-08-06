@@ -3,6 +3,23 @@
 *English below · **[Tiếng Việt ở cuối trang](#tiếng-việt)** · the skill replies in whatever language
 you write in.*
 
+## 🚀 Install — paste this one line into Claude Code
+
+**English:**
+```
+Install the lark-base-architect skill from https://github.com/nixthinh-bit/lark-base-architect — clone it to ~/.claude/skills/lark-base-architect, confirm SKILL.md exists, then remind me to restart the session. It's triggered with /lark-base-architect.
+```
+
+**Tiếng Việt:**
+```
+Cài skill lark-base-architect từ https://github.com/nixthinh-bit/lark-base-architect vào ~/.claude/skills/lark-base-architect giúp mình, kiểm tra SKILL.md đã có chưa rồi nhắc mình khởi động lại phiên. Kích hoạt bằng /lark-base-architect.
+```
+
+Restart the session after it's done, then run `/lark-base-architect`. Requires `lark-cli` installed
+and authenticated (user identity) — see [Requirements](#requirements) below if you don't have it yet.
+
+---
+
 A Claude Code skill that turns a **plain-language description of your work** into a **live Lark
 (Feishu) Base** — the tables, the fields, and (the hard part) the **relationships between them** —
 designed for you, shown to you to confirm, and only then built. **You don't need to know anything
